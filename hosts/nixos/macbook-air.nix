@@ -187,6 +187,7 @@
   # udisks2 expone los discos por D-Bus: Nautilus y udiskie los detectan y
   # montan automáticamente al conectarlos (USB, discos duros externos, etc.).
   services.udisks2.enable = true;
+  boot.supportedFilesystems = [ "ntfs" ];
 
   # Permitir al grupo "users" (aryel) montar/desmontar/desbloquear cualquier
   # disco sin pedir contraseña al usar Nautilus o udiskie.
@@ -290,36 +291,47 @@
     WLR_NO_HARDWARE_CURSORS = "1";
   };
 
-  #=============================================================================
+    #=============================================================================
   # SYSTEM PACKAGES
   #=============================================================================
 
-  environment.systemPackages = with pkgs; [
-    brave
-    git
-    podman-compose
-    kitty
-    adwaita-icon-theme
-    wget
-    fastfetch
-    acpi
-    unzip
-    unrar
-    p7zip
-    pavucontrol
-    swayimg
-    mpv
-    cmus
-    vlc
-    system-config-printer
-    dosbox
-    polkit_gnome
-    gsettings-desktop-schemas
-    # Lazyspotify replaced by podman-remote or direct spotify client
-    # spotify kept as flatpak
-    nodejs_22
-    bemenu
-  ];
+  environment.systemPackages =
+    let
+      opencode-patched = pkgs.opencode.overrideAttrs (final: prev: {
+        postPatch = (prev.postPatch or "") + ''
+          # fix for bun 1.4.x
+          substituteInPlace packages/opencode/script/build.ts \
+            --replace-fail 'splitting: true,' 'splitting: false,'
+        '';
+      });
+    in
+    (with pkgs; [
+      ntfs3g
+      brave
+      git
+      podman-compose
+      kitty
+      adwaita-icon-theme
+      wget
+      fastfetch
+      acpi
+      unzip
+      unrar
+      p7zip
+      pavucontrol
+      swayimg
+      mpv
+      cmus
+      vlc
+      system-config-printer
+      dosbox
+      polkit_gnome
+      gsettings-desktop-schemas
+      # Lazyspotify replaced by podman-remote or direct spotify client
+      # spotify kept as flatpak
+      nodejs_22
+      bemenu
+    ]) ++ [ opencode-patched ];
 
   #=============================================================================
   # LOGIND
