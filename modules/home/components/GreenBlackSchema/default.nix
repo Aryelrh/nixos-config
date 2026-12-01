@@ -101,7 +101,17 @@ in
 
       # Wallpaper persistente: 'output bg' hace que sway arranque swaybg
       # automáticamente al iniciar (sin loops ni daemons extra).
-      output."eDP-1".bg = "${wallpaper} fill";
+      # DP-1: monitor externo Dell E1920H (1280x768@60 según su OSD).
+      # El adaptador no pasa EDID, así que el modo se fuerza con --custom.
+      output = {
+        "eDP-1".bg = "${wallpaper} fill";
+        "DP-1" = {
+          mode = "--custom 1280x768@60Hz";
+          position = "1440 0";
+          scale = "1.0";
+          bg = "${wallpaper} fill";
+        };
+      };
 
       # Startup completo para este host: waybar + entorno
       startup = lib.mkForce [

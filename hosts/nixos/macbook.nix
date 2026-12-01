@@ -9,6 +9,7 @@
   imports =
     [
       ./hardware-configuration-macbook.nix
+      ../../modules/nixos/removable-media.nix
     ];
 
   #=============================================================================
@@ -337,9 +338,11 @@
   # EXTERNAL DISKS
   #=============================================================================
 
-  services.gvfs.enable = true;
-  services.udisks2.enable = true;
-  services.devmon.enable = true;
+  # udisks2 + gvfs + polkit + drivers de USB/SD/MTP:
+  # ver ../../modules/nixos/removable-media.nix
+  #
+  # Nota: NO se habilita services.devmon (udevil). Competía con udiskie por
+  # el mismo dispositivo y hacía que a veces uno u otro no lo montara.
 
   #=============================================================================
   # POLKIT

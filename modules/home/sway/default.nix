@@ -1,5 +1,19 @@
 { pkgs, lib, keyboard ? { layout = "us"; variant = "intl"; }, ... }:
 
+let
+  # Bloque xkb para un teclado; `variant` es opcional.
+  xkbFor = kbd: {
+    xkb_layout = kbd.layout;
+  } // lib.optionalAttrs ((kbd.variant or "") != "") {
+    xkb_variant = kbd.variant;
+  };
+
+  # Teclados externos con layout propio, indexados por el identificador de
+  # Sway ("vendor:product:nombre", tal como lo muestra `swaymsg -t get_inputs`).
+  # En el archivo de configuración un identificador concreto tiene prioridad
+  # sobre "type:keyboard", así que estos overrides siempre ganan.
+  externalKeyboards = lib.mapAttrs (_: xkbFor) (keyboard.externalKeyboards or {});
+in
 {
   wayland.windowManager.sway = {
     enable = true;
@@ -10,11 +24,7 @@
       # Input configuration
       # `keyboard` llega vía home-manager.extraSpecialArgs desde cada host del flake
       input = {
-        "type:keyboard" = {
-          xkb_layout = keyboard.layout;
-        } // lib.optionalAttrs (keyboard.variant or "" != "") {
-          xkb_variant = keyboard.variant;
-        };
+        "type:keyboard" = xkbFor keyboard;
         "type:touchpad" = {
           tap = "enabled";
           natural_scroll = "enabled";
@@ -24,7 +34,7 @@
           accel_profile = "adaptive";
           pointer_accel = "0.1";
         };
-      };
+      } // externalKeyboards;
 
       # Monitor configuration — MacBook Air 2015 built-in display
       output = {

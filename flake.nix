@@ -82,6 +82,19 @@
           home-manager.extraSpecialArgs = {
             inherit inputs;
             keyboard.layout = "es-mac"; # español estilo Mac, ver hosts/nixos/es-mac.xkb
+            # Teclado inalámbrico externo (receptor CX 2.4G): inglés internacional.
+            # El teclado interno conserva es-mac; en Sway un identificador concreto
+            # siempre tiene prioridad sobre "type:keyboard".
+            keyboard.externalKeyboards = {
+              "13652:64009:CX_2.4G_Wireless_Receiver" = {
+                layout = "us";
+                variant = "intl";
+              };
+              "13652:64009:CX_2.4G_Wireless_Receiver_Keyboard" = {
+                layout = "us";
+                variant = "intl";
+              };
+            };
           };
           home-manager.users.aryel.imports = [
             ./home/aryel/home.nix

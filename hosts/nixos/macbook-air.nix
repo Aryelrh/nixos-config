@@ -4,6 +4,7 @@
   imports =
     [
       ./hardware-configuration-macbook-air.nix
+      ../../modules/nixos/removable-media.nix
     ];
 
   #=============================================================================
@@ -32,7 +33,8 @@
   boot.extraModulePackages = [ config.boot.kernelPackages.broadcom_sta ];
   boot.blacklistedKernelModules = [ "b43" "ssb" "brcmfmac" "brcmsmac" "bcma" ];
   nixpkgs.config.permittedInsecurePackages = [
-    "broadcom-sta-6.30.223.271-63-7.2.6"
+    "broadcom-sta-6.30.223.271-63-7.3.4"
+#    "broadcom-sta-6.30.223.271-63-7.2.6"
     "broadcom-sta-6.30.223.271-59-7.0.12"
   ];
   #=============================================================================
@@ -40,6 +42,19 @@
   #=============================================================================
 
   hardware.enableRedistributableFirmware = true;
+
+  #=============================================================================
+  # WEBCAM — FaceTime HD (Broadcom 1570, PCI 14e4:1570)
+  #=============================================================================
+
+  # Driver out-of-tree (patjak/facetimehd): módulo del kernel + firmware.
+  # El firmware y los archivos de calibración se extraen del driver de macOS
+  # (unfree) en tiempo de build; withCalibration mejora bastante el color.
+  # El módulo se descarga/recarga solo en suspend/resume (lo hace NixOS).
+  hardware.facetimehd = {
+    enable = true;
+    withCalibration = true;
+  };
 
   #=============================================================================
   # NETWORKING
@@ -90,6 +105,23 @@
   #=============================================================================
   # OVERLAYS
   #=============================================================================
+
+  nixpkgs.overlays = [
+    (final: prev: {
+      # facetimehd 0.7.0.2 usa strncpy(), eliminado de los headers del kernel
+      # desde 6.10 (implicit declaration = error). strscpy() es equivalente en
+      # este uso: copia la cadena y garantiza el NUL final.
+      linuxPackages_zen = prev.linuxPackages_zen.extend (lfinal: lprev: {
+        facetimehd = lprev.facetimehd.overrideAttrs (old: {
+          postPatch = (old.postPatch or "") + ''
+            substituteInPlace fthd_v4l2.c \
+              --replace-fail 'strncpy(fmt->description, desc, sizeof(fmt->description));' \
+                             'strscpy(fmt->description, desc, sizeof(fmt->description));'
+          '';
+        });
+      });
+    })
+  ];
 
   #=============================================================================
   # PODMAN — Replace Docker with Podman
@@ -181,23 +213,56 @@
   hardware.bluetooth.enable = true;
 
   #=============================================================================
-  # DISK MOUNTING — udisks2 + polkit
+  # DISK MOUNTING — udisks2 + polkit + gvfs
   #=============================================================================
 
-  # udisks2 expone los discos por D-Bus: Nautilus y udiskie los detectan y
-  # montan automáticamente al conectarlos (USB, discos duros externos, etc.).
-  services.udisks2.enable = true;
-  boot.supportedFilesystems = [ "ntfs" ];
+  # Todo el stack de discos extraíbles (USB, discos externos, SD/microSD,
+  # MTP) vive en ../../modules/nixos/removable-media.nix para que las tres
+  # máquinas se comporten igual.
 
-  # Permitir al grupo "users" (aryel) montar/desmontar/desbloquear cualquier
-  # disco sin pedir contraseña al usar Nautilus o udiskie.
-  security.polkit.extraConfig = ''
-    polkit.addRule(function(action, subject) {
-      if (action.id.startsWith("org.freedesktop.udisks2.") &&
-          subject.isInGroup("users")) {
-        return polkit.Result.YES;
-      }
-    });
+  #=============================================================================
+  # INTERNAL SD READER — recuperación tras suspender
+  #=============================================================================
+
+  # El lector SD interno es un dispositivo USB (05ac:8406) en el puerto 3 del
+  # bus USB 3.0. El firmware marca ese puerto como "hardwired": al reanudar de
+  # S3 el lector se desconecta y el kernel no lo vuelve a enumerar, así que la
+  # ranura queda muerta hasta reiniciar. Al despertar, si el lector ya no está
+  # en el bus, deshabilitamos y rehabilitamos SOLO ese puerto para forzar la
+  # re-enumeración (no toca teclado, trackpad ni Bluetooth, que van en usb1).
+  powerManagement.resumeCommands = ''
+    reader_present=0
+    for dev in /sys/bus/usb/devices/*; do
+      if [ -f "$dev/idVendor" ] \
+         && [ "$(${pkgs.coreutils}/bin/cat "$dev/idVendor")" = "05ac" ] \
+         && [ "$(${pkgs.coreutils}/bin/cat "$dev/idProduct")" = "8406" ]; then
+        reader_present=1
+      fi
+    done
+
+    if [ "$reader_present" -eq 0 ]; then
+      usb3_port=""
+      for root in /sys/bus/usb/devices/usb*; do
+        case "$(${pkgs.coreutils}/bin/cat "$root/speed" 2>/dev/null)" in
+          5000|10000|20000) ;;
+          *) continue ;;
+        esac
+        name=''${root##*/}
+        bus=$(${pkgs.coreutils}/bin/cat "$root/busnum")
+        port="$root/$bus-0:1.0/$name-port3"
+        if [ -e "$port/disable" ]; then
+          usb3_port="$port"
+          break
+        fi
+      done
+
+      if [ -n "$usb3_port" ] && [ -w "$usb3_port/disable" ]; then
+        echo 1 > "$usb3_port/disable" || true
+        ${pkgs.coreutils}/bin/sleep 1
+        echo 0 > "$usb3_port/disable" || true
+        echo "lector SD interno: puerto re-habilitado tras reanudar"
+      fi
+    fi
   '';
 
   #=============================================================================
@@ -294,19 +359,16 @@
     #=============================================================================
   # SYSTEM PACKAGES
   #=============================================================================
+  
+  services.ratbagd.enable = true;
 
   environment.systemPackages =
-    let
-      opencode-patched = pkgs.opencode.overrideAttrs (final: prev: {
-        postPatch = (prev.postPatch or "") + ''
-          # fix for bun 1.4.x
-          substituteInPlace packages/opencode/script/build.ts \
-            --replace-fail 'splitting: true,' 'splitting: false,'
-        '';
-      });
-    in
-    (with pkgs; [
+    with pkgs; [
+      libratbag 
+      piper
       ntfs3g
+      libmtp
+      android-file-transfer
       brave
       git
       podman-compose
@@ -331,7 +393,7 @@
       # spotify kept as flatpak
       nodejs_22
       bemenu
-    ]) ++ [ opencode-patched ];
+    ];
 
   #=============================================================================
   # LOGIND

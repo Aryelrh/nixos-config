@@ -181,7 +181,6 @@ in
     pkgs.vlc
     pkgs.system-config-printer
     pkgs.dosbox
-    pkgs.umu-launcher
     pkgs.git-credential-manager
 
     #------------------
@@ -189,17 +188,12 @@ in
     #------------------
     pkgs.vscode
     pkgs.spotify
-    pkgs.github-desktop
     pkgs.maven
     pkgs.obsidian
     pkgs.bottom
-    pkgs.jetbrains.clion
     pkgs.onlyoffice-desktopeditors
-    pkgs.mongodb-compass
-    pkgs.postman
     pkgs.dbeaver-bin
-    pkgs.prismlauncher
-
+    pkgs.opencode
     pkgs.nodejs_22
 
     #------------------
