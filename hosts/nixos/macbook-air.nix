@@ -361,6 +361,7 @@
       system-config-printer
       dosbox
       gsettings-desktop-schemas
+      gnome-screenshot # backend de los shortcuts de captura de Cinnamon
       # Lazyspotify replaced by podman-remote or direct spotify client
       # spotify kept as flatpak
       nodejs_22
