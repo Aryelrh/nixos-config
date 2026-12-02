@@ -91,91 +91,15 @@ in
   };
 
   #=============================================================================
-  # DISK MOUNTING — automount
-  #=============================================================================
-
-  # udiskie: monta automáticamente los discos que se conecten. Requiere
-  # services.udisks2.enable = true en el host (macbook-air).
-  services.udiskie = {
-    enable = true;
-    automount = true;
-    notify = true;
-    tray = "never";
-  };
-
-  #=============================================================================
-  # GVFS — trash y monitores de volumen (necesario para Nautilus)
-  #=============================================================================
-
-  # En Sway no hay gnome-session que arranque gvfs. Estas units de usuario
-  # inician gvfsd al abrir la sesión gráfica: sin gvfsd, Nautilus no soporta la
-  # papelera (trash://) ni detecta discos/MTP, y "Move to Trash" cae a borrado
-  # permanente previa confirmación.
-  systemd.user.services = {
-    gvfs-daemon = {
-      Unit = {
-        Description = "Virtual filesystem service";
-        PartOf = [ "graphical-session.target" ];
-      };
-      Service = {
-        ExecStart = "${pkgs.gvfs}/libexec/gvfsd";
-        Type = "dbus";
-        BusName = "org.gtk.vfs.Daemon";
-        Slice = "session.slice";
-      };
-      Install.WantedBy = [ "graphical-session.target" ];
-    };
-
-    gvfs-udisks2-volume-monitor = {
-      Unit = {
-        Description = "Virtual filesystem service - disk device monitor";
-        PartOf = [ "graphical-session.target" ];
-      };
-      Service = {
-        ExecStart = "${pkgs.gvfs}/libexec/gvfs-udisks2-volume-monitor";
-        Type = "dbus";
-        BusName = "org.gtk.vfs.UDisks2VolumeMonitor";
-        Slice = "session.slice";
-      };
-      Install.WantedBy = [ "graphical-session.target" ];
-    };
-
-    gvfs-mtp-volume-monitor = {
-      Unit = {
-        Description = "Virtual filesystem service - Media Transfer Protocol monitor";
-        PartOf = [ "graphical-session.target" ];
-      };
-      Service = {
-        ExecStart = "${pkgs.gvfs}/libexec/gvfs-mtp-volume-monitor";
-        Type = "dbus";
-        BusName = "org.gtk.vfs.MTPVolumeMonitor";
-        Slice = "session.slice";
-      };
-      Install.WantedBy = [ "graphical-session.target" ];
-    };
-  };
-
-  #=============================================================================
   # USER PACKAGES
   #=============================================================================
 
   home.packages = [
     #------------------
-    # Wayland
-    #------------------
-    pkgs.wlr-randr
-    pkgs.dunst
-    pkgs.grim
-    pkgs.slurp
-    pkgs.wl-clipboard
-    pkgs.libnotify
-
-    #------------------
     # Utilities
     #------------------
     pkgs.pavucontrol
     pkgs.lavat
-    pkgs.swayimg
     pkgs.mpv
     pkgs.cmus
     pkgs.vlc
@@ -195,15 +119,6 @@ in
     pkgs.dbeaver-bin
     pkgs.opencode
     pkgs.nodejs_22
-
-    #------------------
-    # Wayland & GTK
-    #------------------
-    pkgs.polkit_gnome
-    pkgs.gsettings-desktop-schemas
-    pkgs.glib
-    pkgs.nautilus
-    pkgs.gvfs
   ];
 
   #=============================================================================
@@ -234,15 +149,7 @@ in
     };
   };
 
-  # Nautilus como gestor de archivos por defecto
-  xdg.mimeApps = {
-    enable = true;
-    defaultApplications = {
-      "inode/directory" = "org.gnome.Nautilus.desktop";
-    };
-  };
-
-  # Nautilus (libadwaita) en modo oscuro sin tocar el gtk.theme:
+  # Apps libadwaita/GTK4 en modo oscuro sin tocar el gtk.theme:
   # color-scheme solo afecta a apps libadwaita/GTK4, no a tus temas GTK3.
   dconf.settings = {
     "org/gnome/desktop/interface".color-scheme = "prefer-dark";
@@ -267,16 +174,8 @@ in
 
   home.file.".config/nvim".source = nvimConfigPath;
 
-  # Directorio por defecto de capturas (grimblast copysave area)
+  # Directorio por defecto de capturas
   home.file."Pictures/Screenshots/.keep".text = "";
-
-  #=============================================================================
-  # IMPORTS
-  #=============================================================================
-
-  imports = [
-    ../../modules/home/sway/default.nix
-  ];
 
   #=============================================================================
   # ALIASES

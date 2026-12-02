@@ -4,10 +4,10 @@
 # Shared stack imported by every host so removable storage is handled the
 # same way everywhere:
 #
-#   kernel drivers -> udisks2 (D-Bus) -> polkit -> gvfs (Nautilus) / udiskie
+#   kernel drivers -> udisks2 (D-Bus) -> polkit -> gvfs (Nemo/Nautilus)
 #
 # udisks2 is the service that actually probes and mounts the devices; gvfs
-# makes them appear in Nautilus and udiskie auto-mounts them on Sway.
+# makes them appear in the desktop file manager (Nemo or Nautilus).
 #===============================================================================
 
 { pkgs, ... }:
@@ -59,7 +59,7 @@
   #=============================================================================
 
   # udisks2 expone los dispositivos por D-Bus y se encarga de montarlos.
-  # gvfs es lo que hace que Nautilus los muestre en la barra lateral.
+  # gvfs es lo que hace que Nemo/Nautilus los muestre en la barra lateral.
   services.udisks2.enable = true;
   services.gvfs.enable = true;
 
@@ -68,7 +68,7 @@
   #=============================================================================
 
   # Permite al grupo "users" montar, desmontar, expulsar y desbloquear
-  # discos desde Nautilus/udiskie sin pedir contraseña. Formatear o
+  # discos desde Nemo/Nautilus sin pedir contraseña. Formatear o
   # reparticionar sigue pidiendo autenticación de administrador.
   security.polkit.extraConfig = ''
     polkit.addRule(function(action, subject) {
@@ -128,6 +128,6 @@
     hfsprogs    # discos HFS+ de macOS
     udftools    # UDF/ISOs
 
-    libmtp      # móviles Android por MTP (gvfs lo usa en Nautilus)
+    libmtp      # móviles Android por MTP (gvfs lo usa en Nemo/Nautilus)
   ];
 }

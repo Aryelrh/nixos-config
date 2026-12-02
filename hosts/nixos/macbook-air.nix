@@ -154,9 +154,7 @@
 
   # Desbloqueo automático del keyring al iniciar sesión
   security.pam.services.login.enableGnomeKeyring = true;
-  security.pam.services.greetd.enableGnomeKeyring = true;
-  security.pam.services.swaylock.enableGnomeKeyring = true;
-  security.pam.services.sddm.enableGnomeKeyring = false;
+  security.pam.services.lightdm.enableGnomeKeyring = true;
 
   #=============================================================================
   # TIME / LOCALE / KEYMAP
@@ -316,47 +314,23 @@
   };
 
   #=============================================================================
-  # XDG DESKTOP PORTAL — Sway edition
+  # CINNAMON DESKTOP
   #=============================================================================
 
-  programs.sway = {
-    enable = true;
-    wrapperFeatures.gtk = true;
-  };
+  services.xserver.enable = true;
+  services.xserver.desktopManager.cinnamon.enable = true;
+  services.cinnamon.apps.enable = false; # solo lo esencial (Nemo incluido)
+  services.xserver.displayManager.lightdm.enable = true;
+  services.displayManager.defaultSession = "cinnamon";
+  services.xserver.enableTearFree = true;
 
-  xdg.portal = {
-    enable = true;
-    wlr = {
-      enable = true;
-      settings = {
-        screencast = {
-          output_name = "eDP-1";
-          chooser_type = "none";
-        };
-      };
-    };
-    extraPortals = with pkgs; [ xdg-desktop-portal-gtk ];
-    config.common.default = "*";
-  };
+  # Cinnamon usa gnome-terminal por defecto; aquí el terminal es kitty.
+  services.xserver.desktopManager.cinnamon.extraGSettingsOverrides = ''
+    [org.cinnamon.desktop.default-applications.terminal]
+    exec='kitty'
+  '';
 
   #=============================================================================
-  # SESSION VARIABLES — Sway
-  #=============================================================================
-
-  environment.sessionVariables = {
-    ELECTRON_OZONE_PLATFORM_HINT = "auto";
-    XDG_CURRENT_DESKTOP = "sway";
-    XDG_SESSION_DESKTOP = "sway";
-    XDG_SESSION_TYPE = "wayland";
-    XCURSOR_THEME = "Bibata-Modern-Ice";
-    XCURSOR_SIZE = "24";
-    QT_QPA_PLATFORM = "wayland";
-    QT_WAYLAND_DISABLE_WINDOWDECORATION = "1";
-    QT_LOGGING_RULES = "*.debug=false;qt.qpa.*=false";
-    WLR_NO_HARDWARE_CURSORS = "1";
-  };
-
-    #=============================================================================
   # SYSTEM PACKAGES
   #=============================================================================
   
@@ -381,18 +355,15 @@
       unrar
       p7zip
       pavucontrol
-      swayimg
       mpv
       cmus
       vlc
       system-config-printer
       dosbox
-      polkit_gnome
       gsettings-desktop-schemas
       # Lazyspotify replaced by podman-remote or direct spotify client
       # spotify kept as flatpak
       nodejs_22
-      bemenu
     ];
 
   #=============================================================================
