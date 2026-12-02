@@ -1,0 +1,30 @@
+:root {
+    --background: #04080D;
+    --foreground: #D9E8F5;
+    
+    /* Red and White theme */
+    --red1: #E62E2E;
+    --red2: #FF4D4D;
+    --red3: #FF6B6B;
+    
+    --white: #D9E8F5;
+    --black: #04080D;
+    
+    /* UI colors */
+    --select: #1a1a1a;
+    --green: #FF6B6B;
+    --green1: #FF4D4D;
+    --green2: #FF6B6B;
+    --green3: #FF4D4D;
+}
+
+* {
+    --background: #04080D;
+    --foreground: #D9E8F5;
+    --red2: #FF4D4D;
+    --select: #1a1a1a;
+    --green: #FF6B6B;
+    --green1: #FF4D4D;
+    --green2: #FF6B6B;
+    --green3: #FF4D4D;
+}

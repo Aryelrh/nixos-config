@@ -1,118 +1,140 @@
+#===============================================================================
+# HOME MANAGER — Aryel's User Configuration
+#===============================================================================
+
 { pkgs, inputs, ... }:
 
 let
-  #Relative path to absolute path
   nvimConfigPath = builtins.path {
     path = ../../modules/home/nvim;
     name = "nvim-config";
   };
 in
 {
-  #General config
+  #=============================================================================
+  # GENERAL
+  #=============================================================================
+
   home.stateVersion = "26.05";
   programs.home-manager.enable = true;
   home.username = "aryel";
   home.homeDirectory = "/home/aryel";
-  
-  #Enable Neovim complete module (to avoid errors)
+
+  #=============================================================================
+  # NEOVIM
+  #=============================================================================
+
   programs.neovim = {
     enable = true;
     viAlias = true;
     vimAlias = true;
   };
 
-  #Install packages
-  home.packages = [
-    #Wayland essentials
-    pkgs.wlr-randr
-    pkgs.waybar
-    pkgs.wofi
-    pkgs.dunst
-    
-    #Utilities
-    pkgs.pavucontrol
-    pkgs.fuzzel
-    pkgs.chawan
-    pkgs.lavat
-    pkgs.papirus-icon-theme
+  #=============================================================================
+  # DIRENV
+  #=============================================================================
 
-    #Apss
+  programs.direnv.enable = true;
+  programs.direnv.enableBashIntegration = true;
+  programs.direnv.nix-direnv.enable = true;
+
+  #=============================================================================
+  # ZED EDITOR
+  #=============================================================================
+
+  programs.zed-editor = {
+    enable = true;
+    enableMcpIntegration = true;
+    userSettings = {
+      auto_save = "on_focus_change";
+      theme = "One Dark";
+    };
+    extensions = [
+      "github-copilot"
+      "claude-acp"
+      "gemini"
+      "qwen-code"
+      "java"
+      "dockerfile"
+      "sql"
+      "nix"
+      "prisma"
+      "docker-compose"
+      "opencode"
+      "ini"
+      "pylsp"
+      "xml"
+      "min-theme"
+      "codebook"
+      "colored-zed-icons-theme"
+    ];
+    extraPackages = with pkgs; [
+      nixd
+    ];
+  };
+
+  #=============================================================================
+  # KEYRING
+  #=============================================================================
+
+  services.gnome-keyring = {
+    enable = true;
+    components = [ "secrets" ];
+  };
+
+  programs.git = {
+    enable = true;
+    settings.credential = {
+      helper = "${pkgs.git-credential-manager}/bin/git-credential-manager";
+      credentialStore = "secretservice";
+    };
+  };
+
+  #=============================================================================
+  # USER PACKAGES
+  #=============================================================================
+
+  home.packages = [
+    #------------------
+    # Utilities
+    #------------------
+    pkgs.pavucontrol
+    pkgs.lavat
+    pkgs.mpv
+    pkgs.cmus
+    pkgs.vlc
+    pkgs.system-config-printer
+    pkgs.dosbox
+    pkgs.git-credential-manager
+
+    #------------------
+    # Apps
+    #------------------
     pkgs.vscode
     pkgs.spotify
-    pkgs.github-desktop
     pkgs.maven
     pkgs.obsidian
-    pkgs.ani-cli
-    pkgs.swww
     pkgs.bottom
-    pkgs.jetbrains.clion
-    pkgs.discordo
-    pkgs.helix
     pkgs.onlyoffice-desktopeditors
-    pkgs.mongodb-compass
-
-    #Java
-    pkgs.jdk21
-    
-    #R Tooling
-    #RStudio with software rendering
-    (pkgs.writeShellScriptBin "rstudio" ''
-      export QTWEBENGINE_CHROMIUM_FLAGS="--disable-gpu"
-      exec ${pkgs.rstudio}/bin/rstudio "$@"
-    '')
-    pkgs.pandoc
-
-    #Rust
-    pkgs.rustc
-    pkgs.cargo
-    pkgs.rustfmt
-    pkgs.clippy
-
-    #Development tool 
-    pkgs.gcc           
-    pkgs.pkg-config 
-    pkgs.cmake
-
-    #Python
-    pkgs.python3
-
-    #Neovim setup (LSP, search, etc...)
-    pkgs.ripgrep
-    pkgs.fd
-    pkgs.nodejs
-    pkgs.nodePackages.typescript-language-server
-    pkgs.lua-language-server
-    pkgs.pyright
-    pkgs.clang-tools
-    pkgs.rust-analyzer
-    pkgs.jdt-language-server
-    pkgs.nodePackages.vscode-langservers-extracted  # HTML, CSS, JSON LSP
-    pkgs.sqls                                         # SQL LSP
-    
-    #Neovim formatters
-    pkgs.stylua                  # Lua formatter
-    pkgs.nodePackages.prettier      # JavaScript/TypeScript formatter
-    pkgs.black                   # Python formatter
-    pkgs.isort                   # Python import sorter
-    pkgs.google-java-format      # Java formatter
-
-    #LaTeX PDF Viewer
-    pkgs.zathura                           # PDF viewer with SyncTeX (forward/inverse search)                             # required by latexmk
-    
-    #Wayland file picker and polkit agent
-    pkgs.polkit_gnome
-    
-    #GSettings schemas (required by MongoDB Compass and other GNOME apps)
-    pkgs.gsettings-desktop-schemas
-    pkgs.glib
+    pkgs.dbeaver-bin
+    pkgs.opencode
+    pkgs.nodejs_22
   ];
+
+  #=============================================================================
+  # CURSOR
+  #=============================================================================
+
   home.pointerCursor = {
     name = "Adwaita";
     package = pkgs.adwaita-icon-theme;
     size = 24;
-  };   
+  };
 
-  #GTK theme
+  #=============================================================================
+  # GTK THEME
+  #=============================================================================
+
   gtk = {
     enable = true;
 
@@ -127,56 +149,45 @@ in
     };
   };
 
-  #Path variables
+  # Apps libadwaita/GTK4 en modo oscuro sin tocar el gtk.theme:
+  # color-scheme solo afecta a apps libadwaita/GTK4, no a tus temas GTK3.
+  dconf.settings = {
+    "org/gnome/desktop/interface".color-scheme = "prefer-dark";
+  };
+
+  #=============================================================================
+  # SESSION VARIABLES
+  #=============================================================================
+
   home.sessionVariables = {
-    #Java declaration also does this
-    #JAVA_HOME = "${pkgs.openjdk21}";
     MAVEN_HOME = "${pkgs.maven}";
-    
-    #Intel Iris Xe GPU optimization
+    GTK_THEME = "Adwaita-dark";
     MESA_LOADER_DRIVER_OVERRIDE = "iris";
     MESA_NO_ERROR = "1";
   };
-  
-  #Declarative symlinks for Lua config
+
+  home.sessionPath = [ "$HOME/.npm-global/bin" ];
+
+  #=============================================================================
+  # SYMLINKS
+  #=============================================================================
+
   home.file.".config/nvim".source = nvimConfigPath;
 
-  #Zathura PDF viewer (used by vimtex for forward/inverse search via SyncTeX)
-  programs.zathura = {
-    enable = true;
-    options = {
-      synctex             = true;   # vimtex passes --synctex-editor-cmd automatically on forward search
-      selection-clipboard = "clipboard";
-      recolor             = false;
-    };
-  };
+  # Directorio por defecto de capturas
+  home.file."Pictures/Screenshots/.keep".text = "";
 
-  #Symlink to real Flatpak socket for Steam, (Rich pressence)
-  systemd.user.tmpfiles.rules = [
-    "L %t/discord-ipc-0 - - - - .flatpak/com.discordapp.Discord/xdg-run/discord-ipc-0"
-    "L %t/discord-ipc-1 - - - - .flatpak/com.discordapp.Discord/xdg-run/discord-ipc-1"
-    "L %t/discord-ipc-2 - - - - .flatpak/com.discordapp.Discord/xdg-run/discord-ipc-2"
-    "L %t/discord-ipc-3 - - - - .flatpak/com.discordapp.Discord/xdg-run/discord-ipc-3"
-    "L %t/discord-ipc-4 - - - - .flatpak/com.discordapp.Discord/xdg-run/discord-ipc-4"
-    "L %t/discord-ipc-5 - - - - .flatpak/com.discordapp.Discord/xdg-run/discord-ipc-5"
-    "L %t/discord-ipc-6 - - - - .flatpak/com.discordapp.Discord/xdg-run/discord-ipc-6"
-    "L %t/discord-ipc-7 - - - - .flatpak/com.discordapp.Discord/xdg-run/discord-ipc-7"
-    "L %t/discord-ipc-8 - - - - .flatpak/com.discordapp.Discord/xdg-run/discord-ipc-8"
-    "L %t/discord-ipc-9 - - - - .flatpak/com.discordapp.Discord/xdg-run/discord-ipc-9"
-  ];
+  #=============================================================================
+  # ALIASES
+  #=============================================================================
 
-  imports = [
-    ../../modules/home/hyprland/default.nix
-  ];
-
-  #Alias
   programs.bash = {
     enable = true;
-  
+
     shellAliases = {
-      hm = "cd ~/nixos-config && sudo nixos-rebuild switch --flake .#nixos";
+      hm = "cd ~/nixos-config && sudo nixos-rebuild switch --impure --flake .#nixos";
       gc = "sudo nix-collect-garbage -d";
-    };
+      spotui = "cd ~/LazySpotify/lazyspotify && nix develop --command make";
+   };
   };
 }
-
