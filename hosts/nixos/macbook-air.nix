@@ -282,6 +282,9 @@
     freeSwapThreshold = 15;
   };
 
+  # earlyoom ya hace este trabajo con umbrales propios; oomd solo duplicaba.
+  systemd.oomd.enable = false;
+
   #=============================================================================
   # UDEV — Nintendo Switch
   #=============================================================================
@@ -323,6 +326,15 @@
   services.xserver.displayManager.lightdm.enable = true;
   services.displayManager.defaultSession = "cinnamon";
   services.xserver.enableTearFree = true;
+
+  # Cinnamon habilita por defecto servicios que en este equipo no aportan:
+  # - Evolution: no hay cuentas ni calendarios configurados (~220 MB).
+  # - Online Accounts: no hay cuentas (~37 MB). Si algún día agregas una,
+  #   vuelve a poner esta opción en true.
+  # - switcheroo-control: el Air no tiene GPU dedicada (~8 MB).
+  services.gnome.evolution-data-server.enable = lib.mkForce false;
+  services.gnome.gnome-online-accounts.enable = false;
+  services.switcherooControl.enable = false;
 
   # Cinnamon usa gnome-terminal por defecto; aquí el terminal es kitty.
   services.xserver.desktopManager.cinnamon.extraGSettingsOverrides = ''
@@ -366,6 +378,14 @@
       # spotify kept as flatpak
       nodejs_22
     ];
+
+  #=============================================================================
+  # FONTS
+  #=============================================================================
+
+  fonts.packages = with pkgs; [
+    jetbrains-mono
+  ];
 
   #=============================================================================
   # LOGIND

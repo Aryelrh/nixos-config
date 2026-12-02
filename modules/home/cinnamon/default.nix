@@ -96,4 +96,13 @@ in
     NoDisplay=true
     X-GNOME-Autostart-enabled=true
   '';
+
+  # El Air no tiene tableta Wacom; el daemon solo consume RAM (~28 MB).
+  xdg.configFile."autostart/cinnamon-settings-daemon-wacom.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Wacom daemon (disabled)
+    Exec=true
+    Hidden=true
+  '';
 }
