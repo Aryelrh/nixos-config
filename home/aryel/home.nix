@@ -84,9 +84,15 @@ in
 
   programs.git = {
     enable = true;
-    settings.credential = {
-      helper = "${pkgs.git-credential-manager}/bin/git-credential-manager";
-      credentialStore = "secretservice";
+    settings = {
+      user = {
+        name = "Aryelrh";
+        email = "aryel.rivera.hernandez@est.una.ac.cr";
+      };
+      credential = {
+        helper = "${pkgs.git-credential-manager}/bin/git-credential-manager";
+        credentialStore = "secretservice";
+      };
     };
   };
 
@@ -162,7 +168,6 @@ in
   home.sessionVariables = {
     MAVEN_HOME = "${pkgs.maven}";
     GTK_THEME = "Adwaita-dark";
-    MESA_LOADER_DRIVER_OVERRIDE = "iris";
     MESA_NO_ERROR = "1";
   };
 
