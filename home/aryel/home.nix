@@ -4,13 +4,9 @@
 
 { pkgs, inputs, ... }:
 
-let
-  nvimConfigPath = builtins.path {
-    path = ../../modules/home/nvim;
-    name = "nvim-config";
-  };
-in
 {
+  imports = [ ../../modules/home/vim ];
+
   #=============================================================================
   # GENERAL
   #=============================================================================
@@ -19,16 +15,6 @@ in
   programs.home-manager.enable = true;
   home.username = "aryel";
   home.homeDirectory = "/home/aryel";
-
-  #=============================================================================
-  # NEOVIM
-  #=============================================================================
-
-  programs.neovim = {
-    enable = true;
-    viAlias = true;
-    vimAlias = true;
-  };
 
   #=============================================================================
   # DIRENV
@@ -125,6 +111,7 @@ in
     pkgs.dbeaver-bin
     pkgs.opencode
     pkgs.nodejs_22
+    pkgs.python3
   ];
 
   #=============================================================================
@@ -176,8 +163,6 @@ in
   #=============================================================================
   # SYMLINKS
   #=============================================================================
-
-  home.file.".config/nvim".source = nvimConfigPath;
 
   # Directorio por defecto de capturas
   home.file."Pictures/Screenshots/.keep".text = "";

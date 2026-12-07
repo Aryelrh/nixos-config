@@ -69,6 +69,15 @@ in
       close = [ "<Super>q" ];
       toggle-fullscreen = [ "<Super>f" ];
     };
+
+    # El botón de encendido lo ignora logind (HandlePowerKey), pero
+    # cinnamon-settings-daemon también lo captura y abre el diálogo de
+    # apagado, que en el ProBook cuelga Cinnamon. "nothing" lo desactiva.
+    "org/cinnamon/settings-daemon/plugins/power" = {
+      button-power = "nothing";
+      button-suspend = "nothing";
+      button-hibernate = "nothing";
+    };
   };
 
   # El Air no tiene tableta Wacom; el daemon solo consume RAM (~28 MB).
