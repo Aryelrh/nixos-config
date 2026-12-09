@@ -2,10 +2,29 @@
 # VIM — editor + LSP
 #===============================================================================
 
-{ pkgs, ... }:
+{ pkgs, config, ... }:
 
 let
   inherit (pkgs) lib;
+  home = config.home.homeDirectory;
+
+  # Pyright no detecta los .venv por sí solo. Sin esto solo ve el Python
+  # global (sin numpy/torch/polars...), así que los imports no resuelven y
+  # no hay autocompletado. Estos globs le dan a pyright los site-packages de
+  # los venv bajo ~/Documents, hasta 6 niveles de profundidad.
+  # Niveles fijos y no `**`: `**` tarda ~24s en escanear; 6 niveles ~1.3s.
+  # shortcut: todos los venv son visibles en todos los proyectos; si dos
+  # proyectos usan versiones distintas, gana la primera que encuentre.
+  # Para precisión por proyecto, ver [tool.pyright] en el pyproject local.
+  pythonExtraPaths =
+    map (depth: "${home}/Documents/${depth}/.venv/lib/python*/site-packages") [
+      "*"
+      "*/*"
+      "*/*/*"
+      "*/*/*/*"
+      "*/*/*/*/*"
+      "*/*/*/*/*/*"
+    ];
 
   # Servidor LSP ejecutable: nombre del binario dentro del paquete.
   bin = pkg: name: "${pkg}/bin/${name}";
@@ -49,6 +68,15 @@ let
         args = [ "--stdio" ];
         filetypes = [ "python" ];
         rootPatterns = [ "pyproject.toml" "setup.py" "setup.cfg" "requirements.txt" ".git" ];
+        # Va en `settings` (no como clave global): coc responde null al
+        # workspace/configuration de pyright, así que solo este push llega.
+        settings = {
+          python = {
+            analysis = {
+              extraPaths = pythonExtraPaths;
+            };
+          };
+        };
       };
 
       ruff = {
