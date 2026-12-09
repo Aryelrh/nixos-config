@@ -4,13 +4,9 @@
 
 { pkgs, inputs, ... }:
 
-let
-  nvimConfigPath = builtins.path {
-    path = ../../modules/home/nvim;
-    name = "nvim-config";
-  };
-in
 {
+  imports = [ ../../modules/home/vim ];
+
   #=============================================================================
   # GENERAL
   #=============================================================================
@@ -19,16 +15,6 @@ in
   programs.home-manager.enable = true;
   home.username = "aryel";
   home.homeDirectory = "/home/aryel";
-
-  #=============================================================================
-  # NEOVIM
-  #=============================================================================
-
-  programs.neovim = {
-    enable = true;
-    viAlias = true;
-    vimAlias = true;
-  };
 
   #=============================================================================
   # DIRENV
@@ -84,9 +70,15 @@ in
 
   programs.git = {
     enable = true;
-    settings.credential = {
-      helper = "${pkgs.git-credential-manager}/bin/git-credential-manager";
-      credentialStore = "secretservice";
+    settings = {
+      user = {
+        name = "Aryelrh";
+        email = "aryel.rivera.hernandez@est.una.ac.cr";
+      };
+      credential = {
+        helper = "${pkgs.git-credential-manager}/bin/git-credential-manager";
+        credentialStore = "secretservice";
+      };
     };
   };
 
@@ -119,6 +111,8 @@ in
     pkgs.dbeaver-bin
     pkgs.opencode
     pkgs.nodejs_22
+    pkgs.uv
+    pkgs.python312
   ];
 
   #=============================================================================
@@ -159,10 +153,10 @@ in
   # SESSION VARIABLES
   #=============================================================================
 
-  home.sessionVariables = {
+    home.sessionVariables = {
+    LD_LIBRARY_PATH = "${pkgs.libx11}/lib"; #For data and imgs showcase in Python, HPC course requirement
     MAVEN_HOME = "${pkgs.maven}";
     GTK_THEME = "Adwaita-dark";
-    MESA_LOADER_DRIVER_OVERRIDE = "iris";
     MESA_NO_ERROR = "1";
   };
 
@@ -171,8 +165,6 @@ in
   #=============================================================================
   # SYMLINKS
   #=============================================================================
-
-  home.file.".config/nvim".source = nvimConfigPath;
 
   # Directorio por defecto de capturas
   home.file."Pictures/Screenshots/.keep".text = "";

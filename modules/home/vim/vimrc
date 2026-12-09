@@ -1,0 +1,212 @@
+"===============================================================================
+" VIM — Aryel's config
+"===============================================================================
+
+set nocompatible
+filetype plugin indent on
+syntax enable
+
+"===============================================================================
+" EDITOR
+"===============================================================================
+
+set number
+set tabstop=2
+set shiftwidth=2
+set softtabstop=2
+set expandtab
+set smartindent
+set backspace=indent,eol,start
+set hidden
+set noswapfile
+set nobackup
+set nowritebackup
+set undofile
+if !isdirectory($HOME . '/.vim/undo')
+  call mkdir($HOME . '/.vim/undo', 'p')
+endif
+set undodir=$HOME/.vim/undo//
+set mouse=a
+set updatetime=250
+set signcolumn=yes
+set cmdheight=2
+set laststatus=2
+set shortmess+=c
+set incsearch
+set nohlsearch
+set ignorecase
+set smartcase
+set scrolloff=5
+set termguicolors
+set background=dark
+if has('clipboard')
+  set clipboard=unnamedplus
+endif
+
+let mapleader = " "
+
+"===============================================================================
+" FZF — buscar archivos, texto, buffers, ayuda e historial
+"===============================================================================
+
+let $FZF_DEFAULT_COMMAND = 'rg --files --hidden --follow --glob "!**/.git/*"'
+let g:fzf_layout = { 'down': '~40%' }
+
+nnoremap <silent> <leader>ff :Files<CR>
+nnoremap <silent> <leader>fg :Rg<CR>
+nnoremap <silent> <leader>fb :Buffers<CR>
+nnoremap <silent> <leader>fh :Helptags<CR>
+nnoremap <silent> <leader>fr :History<CR>
+
+"===============================================================================
+" BUFFERS
+"===============================================================================
+
+nnoremap <silent> ]b :bnext<CR>
+nnoremap <silent> [b :bprevious<CR>
+nnoremap <silent> <leader>bd :bdelete<CR>
+
+"===============================================================================
+" COC — LSP, completion, diagnostics, formatting
+"===============================================================================
+
+let g:coc_config_home = $HOME . '/.config/coc'
+let g:coc_data_home = $HOME . '/.local/share/coc'
+
+" Completion
+inoremap <silent><expr> <TAB> coc#pum#visible() ? coc#pum#next(1) : "\<TAB>"
+inoremap <silent><expr> <S-TAB> coc#pum#visible() ? coc#pum#prev(1) : "\<C-h>"
+inoremap <silent><expr> <CR> coc#pum#visible() ? coc#pum#confirm() : "\<CR>"
+inoremap <silent><expr> <C-Space> coc#refresh()
+
+" Navigation and refactoring
+nmap <silent> gd <Plug>(coc-definition)
+nmap <silent> gy <Plug>(coc-type-definition)
+nmap <silent> gi <Plug>(coc-implementation)
+nmap <silent> gr <Plug>(coc-references)
+nmap <silent> K :call CocActionAsync('doHover')<CR>
+nmap <silent> <leader>rn <Plug>(coc-rename)
+nmap <silent> <leader>ca <Plug>(coc-codeaction-cursor)
+
+" Diagnostics and formatting
+nmap <silent> [g <Plug>(coc-diagnostic-prev)
+nmap <silent> ]g <Plug>(coc-diagnostic-next)
+nmap <silent> <leader>e :CocDiagnostics<CR>
+nmap <silent> <leader>f :CocCommand editor.action.formatDocument<CR>
+
+"===============================================================================
+" GIT — señales de cambios en el sign column
+"===============================================================================
+
+set signcolumn=yes
+nmap <silent> ]c <Plug>(GitGutterNextHunk)
+nmap <silent> [c <Plug>(GitGutterPrevHunk)
+nmap <silent> <leader>hp <Plug>(GitGutterPreviewHunk)
+nmap <silent> <leader>hs <Plug>(GitGutterStageHunk)
+nmap <silent> <leader>hu <Plug>(GitGutterUndoHunk)
+
+highlight GitGutterAdd          guifg=#00ff00 ctermfg=green
+highlight GitGutterChange       guifg=#ffff00 ctermfg=yellow
+highlight GitGutterDelete       guifg=#ff0000 ctermfg=red
+highlight GitGutterChangeDelete guifg=#ff8800 ctermfg=208
+highlight GitBlame              guifg=#8a8a8a ctermfg=244
+
+"===============================================================================
+" GIT BLAME — autor de la línea actual (virtual text, asíncrono)
+"===============================================================================
+
+if empty(prop_type_get('gitblame'))
+  call prop_type_add('gitblame', {'highlight': 'GitBlame'})
+endif
+
+function! s:BlameClear(bufnr) abort
+  let id = getbufvar(a:bufnr, 'gitblame_id', 0)
+  if id
+    try
+      call prop_remove({'id': id, 'bufnr': a:bufnr, 'all': 1})
+    catch
+    endtry
+    call setbufvar(a:bufnr, 'gitblame_id', 0)
+  endif
+endfunction
+
+function! s:BlameAge(ts) abort
+  let d = localtime() - a:ts
+  if d < 60 | return 'now' | endif
+  if d < 3600 | return (d / 60) . 'm ago' | endif
+  if d < 86400 | return (d / 3600) . 'h ago' | endif
+  if d < 2592000 | return (d / 86400) . 'd ago' | endif
+  if d < 31536000 | return (d / 2592000) . 'mo ago' | endif
+  return (d / 31536000) . 'y ago'
+endfunction
+
+function! s:BlameShow(out, lnum, bufnr) abort
+  if !bufloaded(a:bufnr) | return | endif
+  if getbufvar(a:bufnr, 'gitblame_request', 0) != a:lnum | return | endif
+  let author = ''
+  let ts = 0
+  for l in a:out
+    if l =~# '^author '
+      let author = strpart(l, 7)
+    elseif l =~# '^author-time '
+      let ts = str2nr(strpart(l, 12))
+    endif
+  endfor
+  if empty(author) | return | endif
+  if author ==# 'Not Committed Yet'
+    let msg = 'You · uncommitted'
+  else
+    if author =~# '@'
+      let author = strpart(author, 0, stridx(author, '@'))
+    endif
+    if strchars(author) > 24
+      let author = strcharpart(author, 0, 24) . '…'
+    endif
+    let msg = author . ' · ' . s:BlameAge(ts)
+  endif
+  call s:BlameClear(a:bufnr)
+  try
+    let id = prop_add(a:lnum, 0, {
+          \ 'type': 'gitblame',
+          \ 'bufnr': a:bufnr,
+          \ 'text': msg,
+          \ 'text_align': 'after',
+          \ 'text_padding_left': 2,
+          \ })
+    call setbufvar(a:bufnr, 'gitblame_id', id)
+  catch
+  endtry
+endfunction
+
+function! s:BlameCurrent() abort
+  let bufnr = bufnr('%')
+  let file = expand('%:p')
+  if file ==# '' || &buftype !=# '' || !filereadable(file) | return | endif
+  let dir = fnamemodify(file, ':h')
+  let dotgit = finddir('.git', dir . ';')
+  if dotgit ==# '' | let dotgit = findfile('.git', dir . ';') | endif
+  if dotgit ==# '' | return | endif
+  let lnum = line('.')
+  if getbufvar(bufnr, 'gitblame_line', 0) == lnum && getbufvar(bufnr, 'gitblame_tick', -1) == b:changedtick
+    return
+  endif
+  call setbufvar(bufnr, 'gitblame_line', lnum)
+  call setbufvar(bufnr, 'gitblame_tick', b:changedtick)
+  call setbufvar(bufnr, 'gitblame_request', lnum)
+  call s:BlameClear(bufnr)
+  let root = fnamemodify(dotgit, ':h')
+  let out = []
+  " shortcut: blame usa el número de línea del archivo en disco; con cambios
+  " sin guardar puede mostrar un autor viejo. Migrar a --contents si molesta.
+  call job_start(['git', '-C', root, 'blame', '--line-porcelain', '-L', lnum . ',' . lnum, '--', file], {
+        \ 'out_cb': {ch, msg -> add(out, msg)},
+        \ 'exit_cb': {j, st -> s:BlameShow(out, lnum, bufnr)},
+        \ 'err_io': 'null',
+        \ })
+endfunction
+
+augroup gitblame
+  autocmd!
+  autocmd BufReadPost * call setbufvar(bufnr('%'), 'gitblame_line', 0)
+  autocmd CursorHold,BufEnter * call s:BlameCurrent()
+augroup END
