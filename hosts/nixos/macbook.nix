@@ -1,31 +1,22 @@
 #===============================================================================
-# MACBOOK — NixOS System Configuration
-# Device: MacBook Pro 2019 (Intel, T2 chip)
+# MACBOOK — MacBook Pro 2019 (Intel, T2 chip)
 #===============================================================================
 
-{ config, pkgs, lib, ... }:
+{ pkgs, ... }:
 
 {
-  imports =
-    [
-      ./hardware-configuration-macbook.nix
-      ../../modules/nixos/removable-media.nix
-    ];
+  imports = [
+    ./hardware-configuration-macbook.nix
+    ../../modules/nixos/common.nix
+    ../../modules/nixos/gnome.nix
+  ];
 
   #=============================================================================
   # BOOT & KERNEL
   #=============================================================================
 
-  #---------------
-  # Bootloader
-  #---------------
-  boot.loader.systemd-boot.enable = true;
-  boot.loader.efi.canTouchEfiVariables = true;
   boot.kernelPackages = pkgs.linuxPackages_zen;
 
-  #------------------------------------------
-  # Kernel parameters — MacBook T2 specific
-  #------------------------------------------
   boot.kernelParams = [
     "apple_iommu=force"          # Required for T2 audio (apple-bce)
   ];
@@ -36,45 +27,6 @@
 
   networking.hostName = "macbook";
   networking.networkmanager.enable = true;
-
-  #=============================================================================
-  # NIX
-  #=============================================================================
-
-  nix.settings.experimental-features = [
-    "nix-command"
-    "flakes"
-  ];
-
-  #--------------------
-  # Automatic cleanup
-  #--------------------
-  nix.gc = {
-    automatic = true;
-    dates = "weekly";
-    options = "--delete-older-than 7d";
-  };
-
-  nix.settings.auto-optimise-store = true;
-
-  #=============================================================================
-  # HOME MANAGER
-  #=============================================================================
-
-  home-manager.backupFileExtension = "bak";
-
-  #=============================================================================
-  # FLATPAK
-  #=============================================================================
-
-  services.flatpak.enable = true;
-  systemd.services.flatpak-repo = {
-    wantedBy = [ "multi-user.target" ];
-    path = [ pkgs.flatpak ];
-    script = ''
-      flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-    '';
-  };
 
   #=============================================================================
   # OVERLAYS
@@ -90,49 +42,21 @@
   # APPLE T2 HARDWARE SUPPORT
   #=============================================================================
 
-  hardware.apple-t2.enable = true;
-
-  # Broadcom WiFi firmware (BCM4364 on T2 Macs)
+  # shortcut: sin soporte T2 (audio/teclado) porque nixos-hardware apple-t2
+  # reemplaza el kernel por linux-t2; añadirlo cuando haga falta.
   hardware.enableRedistributableFirmware = true;
 
   #=============================================================================
-  # GRAPHICS & 32-BIT
+  # KEYRING
   #=============================================================================
 
-  hardware.graphics.enable32Bit = true;
-
-  #=============================================================================
-  # KEYRING & SECRET SERVICE
-  #=============================================================================
-
-  services.gnome.gnome-keyring.enable = true;
-  programs.dconf.enable = true;
-
-  security.pam.services.login.enableGnomeKeyring = true;
   security.pam.services.greetd.enableGnomeKeyring = true;
   security.pam.services.sddm.enableGnomeKeyring = true;
 
   #=============================================================================
-  # TIME / LOCALE / KEYMAP
+  # KEYBOARD
   #=============================================================================
 
-  time.timeZone = "America/Costa_Rica";
-
-  i18n.defaultLocale = "en_US.UTF-8";
-
-  i18n.extraLocaleSettings = {
-    LC_ADDRESS = "es_CR.UTF-8";
-    LC_IDENTIFICATION = "es_CR.UTF-8";
-    LC_MEASUREMENT = "es_CR.UTF-8";
-    LC_MONETARY = "es_CR.UTF-8";
-    LC_NAME = "es_CR.UTF-8";
-    LC_NUMERIC = "es_CR.UTF-8";
-    LC_PAPER = "es_CR.UTF-8";
-    LC_TELEPHONE = "es_CR.UTF-8";
-    LC_TIME = "es_CR.UTF-8";
-  };
-
-  # MacBook keyboard is ISO (depending on region); US intl is fine
   services.xserver.xkb = {
     layout = "us";
     variant = "intl";
@@ -141,7 +65,7 @@
   console.keyMap = "us-acentos";
 
   #=============================================================================
-  # DOCKER
+  # CONTAINERS
   #=============================================================================
 
   virtualisation.docker = {
@@ -170,33 +94,17 @@
     isNormalUser = true;
     description = "aryel";
     extraGroups = [ "networkmanager" "wheel" "audio" "video" "docker" ];
-    packages = with pkgs; [];
   };
 
   #=============================================================================
-  # AUDIO — PipeWire (via apple-bce on T2)
-  #=============================================================================
-
-  security.rtkit.enable = true;
-  services.pipewire = {
-   enable = true;
-   alsa = {
-     enable = true;
-     support32Bit = true;
-   };
-   pulse.enable = true;
-   jack.enable = true;
-  };
-
-  #=============================================================================
-  # BLUETOOTH
+  # AUDIO & BLUETOOTH
   #=============================================================================
 
   hardware.bluetooth.enable = true;
   services.blueman.enable = true;
 
   #=============================================================================
-  # MEMORY — Zram, Swap, OOM
+  # MEMORY
   #=============================================================================
 
   zramSwap = {
@@ -215,61 +123,16 @@
   };
 
   #=============================================================================
-  # UNFREE PACKAGES
+  # SYSTEM SERVICES & PACKAGES
   #=============================================================================
 
-  nixpkgs.config.allowUnfree = true;
   nixpkgs.config.permittedInsecurePackages = [
     "electron-38.8.4"
   ];
 
-  #=============================================================================
-  # SEATD
-  #=============================================================================
-
   services.seatd.enable = true;
-
-  #=============================================================================
-  # XDG DESKTOP PORTAL
-  #=============================================================================
-
-  xdg.portal = {
-    enable = true;
-    extraPortals = [ pkgs.xdg-desktop-portal-gnome ];
-    config.common.default = "gnome";
-  };
-
-  #=============================================================================
-  # GNOME DESKTOP
-  #=============================================================================
-
-  services.xserver.enable = true;
-  services.displayManager.gdm.enable = true;
-  services.desktopManager.gnome.enable = true;
-  services.gnome.core-apps.enable = false;
-  services.gnome.core-developer-tools.enable = false;
-  services.gnome.games.enable = false;
-
-  environment.gnome.excludePackages = with pkgs; [
-    gnome-tour
-    gnome-user-docs
-  ];
-
-  #=============================================================================
-  # OLLAMA — Local AI
-  #=============================================================================
-
   services.ollama.enable = true;
-
-  #=============================================================================
-  # ZED — Nix-ld
-  #=============================================================================
-
   programs.nix-ld.enable = true;
-
-  #=============================================================================
-  # SYSTEM PACKAGES
-  #=============================================================================
 
   environment.systemPackages = with pkgs; [
     kitty
@@ -291,17 +154,9 @@
     gtk3
   ];
 
-  #=============================================================================
-  # SESSION VARIABLES
-  #=============================================================================
-
   environment.sessionVariables = {
     ELECTRON_OZONE_PLATFORM_HINT = "auto";
   };
-
-  #=============================================================================
-  # FONTS
-  #=============================================================================
 
   fonts.packages = with pkgs; [
     noto-fonts
@@ -310,22 +165,6 @@
     nerd-fonts.jetbrains-mono
   ];
 
-  #=============================================================================
-  # LOGIND
-  #=============================================================================
-
-  services.logind = {
-    settings = {
-      Login = {
-        HandlePowerKey = "ignore";
-      };
-    };
-  };
-
-  #=============================================================================
-  # PRINTING
-  #=============================================================================
-
   services.printing.enable = true;
 
   services.avahi = {
@@ -333,22 +172,6 @@
     nssmdns4 = true;
     openFirewall = true;
   };
-
-  #=============================================================================
-  # EXTERNAL DISKS
-  #=============================================================================
-
-  # udisks2 + gvfs + polkit + drivers de USB/SD/MTP:
-  # ver ../../modules/nixos/removable-media.nix
-  #
-  # Nota: NO se habilita services.devmon (udevil). Competía con udiskie por
-  # el mismo dispositivo y hacía que a veces uno u otro no lo montara.
-
-  #=============================================================================
-  # POLKIT
-  #=============================================================================
-
-  security.polkit.enable = true;
 
   #=============================================================================
   # STATE VERSION

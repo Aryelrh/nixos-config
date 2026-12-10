@@ -120,6 +120,7 @@
   #=============================================================================
 
   home.pointerCursor = {
+    enable = true;
     name = "Adwaita";
     package = pkgs.adwaita-icon-theme;
     size = 24;
@@ -153,7 +154,7 @@
   # SESSION VARIABLES
   #=============================================================================
 
-    home.sessionVariables = {
+  home.sessionVariables = {
     LD_LIBRARY_PATH = "${pkgs.libx11}/lib"; #For data and imgs showcase in Python, HPC course requirement
     MAVEN_HOME = "${pkgs.maven}";
     GTK_THEME = "Adwaita-dark";
