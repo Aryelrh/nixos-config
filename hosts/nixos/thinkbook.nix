@@ -1,35 +1,26 @@
 #===============================================================================
-# THINKBOOK — NixOS System Configuration
-# Device: Lenovo ThinkBook (actual laptop)
+# THINKBOOK — Lenovo ThinkBook (hostname: nixos)
 #===============================================================================
 
-{ config, pkgs, lib, inputs, ... }:
+{ pkgs, inputs, ... }:
 
 {
-  imports =
-    [
-      ./hardware-configuration-thinkbook.nix
-      ../../modules/nixos/removable-media.nix
-    ];
+  imports = [
+    ./hardware-configuration-thinkbook.nix
+    ../../modules/nixos/common.nix
+    ../../modules/nixos/gnome.nix
+    ../../modules/nixos/nintendo-switch.nix
+  ];
 
   #=============================================================================
   # BOOT & KERNEL
   #=============================================================================
 
-  #---------------
-  # Bootloader
-  #---------------
-  boot.loader.systemd-boot.enable = true;
-  boot.loader.efi.canTouchEfiVariables = true;
-  #boot.kernelPackages = pkgs.linuxPackages_zen;
   boot.kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-bore-x86_64-v3;
 
   nix.settings.substituters = [ "https://attic.xuyh0120.win/lantian" ];
   nix.settings.trusted-public-keys = [ "lantian:EeAUQ+W+6r7EtwnmYjeVwx5kOGEBpjlBfPlzGlTNvHc=" ];
 
-  #-------------------------
-  # Kernel parameters
-  #-------------------------
   boot.kernelParams = [
     "i915.enable_psr=1"        # Panel Self Refresh — battery
     "i915.enable_fbc=1"        # Framebuffer compression
@@ -50,45 +41,6 @@
   networking.networkmanager.enable = true;
 
   #=============================================================================
-  # NIX
-  #=============================================================================
-
-  nix.settings.experimental-features = [
-    "nix-command"
-    "flakes"
-  ];
-
-  #--------------------
-  # Automatic cleanup
-  #--------------------
-  nix.gc = {
-    automatic = true;
-    dates = "weekly";
-    options = "--delete-older-than 7d";
-  };
-
-  nix.settings.auto-optimise-store = true;
-
-  #=============================================================================
-  # HOME MANAGER
-  #=============================================================================
-
-  home-manager.backupFileExtension = "bak";
-
-  #=============================================================================
-  # FLATPAK
-  #=============================================================================
-
-  services.flatpak.enable = true;
-  systemd.services.flatpak-repo = {
-    wantedBy = [ "multi-user.target" ];
-    path = [ pkgs.flatpak ];
-    script = ''
-      flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-    '';
-  };
-
-  #=============================================================================
   # OVERLAYS
   #=============================================================================
 
@@ -96,29 +48,18 @@
     inputs.nix-cachyos-kernel.overlays.pinned
   ];
 
-  #-------------------------------------------
   # Discord RPC — Flatpak rich presence
-  #-------------------------------------------
   system.activationScripts.flatpak-discord-rpc = ''
     ${pkgs.flatpak}/bin/flatpak override --filesystem=xdg-run/discord-ipc-* || true
     ${pkgs.flatpak}/bin/flatpak override --filesystem=xdg-run/app/com.discordapp.Discord:create || true
   '';
 
   #=============================================================================
-  # GRAPHICS & 32-BIT
+  # POWER & KEYRING
   #=============================================================================
 
-  hardware.graphics.enable32Bit = true;
-
-  #=============================================================================
-  # KEYRING & SECRET SERVICE
-  #=============================================================================
-
-  services.gnome.gnome-keyring.enable = true;
-  programs.dconf.enable = true;
   services.power-profiles-daemon.enable = true;
 
-  security.pam.services.login.enableGnomeKeyring = true;
   security.pam.services.greetd.enableGnomeKeyring = true;
   security.pam.services.sddm.enableGnomeKeyring = true;
 
@@ -130,24 +71,8 @@
   };
 
   #=============================================================================
-  # TIME / LOCALE / KEYMAP
+  # KEYBOARD
   #=============================================================================
-
-  time.timeZone = "America/Costa_Rica";
-
-  i18n.defaultLocale = "en_US.UTF-8";
-
-  i18n.extraLocaleSettings = {
-    LC_ADDRESS = "es_CR.UTF-8";
-    LC_IDENTIFICATION = "es_CR.UTF-8";
-    LC_MEASUREMENT = "es_CR.UTF-8";
-    LC_MONETARY = "es_CR.UTF-8";
-    LC_NAME = "es_CR.UTF-8";
-    LC_NUMERIC = "es_CR.UTF-8";
-    LC_PAPER = "es_CR.UTF-8";
-    LC_TELEPHONE = "es_CR.UTF-8";
-    LC_TIME = "es_CR.UTF-8";
-  };
 
   services.xserver.xkb = {
     layout = "us";
@@ -157,7 +82,7 @@
   console.keyMap = "us-acentos";
 
   #=============================================================================
-  # DOCKER
+  # CONTAINERS
   #=============================================================================
 
   virtualisation.docker = {
@@ -179,20 +104,12 @@
   programs.gamescope.enable = true;
   hardware.steam-hardware.enable = true;
 
-  #=============================================================================
-  # UDEV — Nintendo Switch
-  #=============================================================================
-  
-  services.udev.extraRules = ''
-    # RCM / APX (payload injection - hekate, TegraRcmGUI, etc.)
-    SUBSYSTEM=="usb", ATTRS{idVendor}=="0955", ATTRS{idProduct}=="7321", MODE="0666", GROUP="plugdev"
-    # Nintendo Switch estándar (NXDT, GoldLeaf, etc.)
-    SUBSYSTEM=="usb", ATTRS{idVendor}=="057e", ATTRS{idProduct}=="3000", MODE="0666", GROUP="plugdev"
-    # SysDVR (se presenta como dispositivo Android fastboot)
-    SUBSYSTEM=="usb", ATTRS{idVendor}=="18d1", ATTRS{idProduct}=="4ee0", MODE="0666", GROUP="plugdev"
-  '';
-
-  users.groups.plugdev = {};
+  programs.steam = {
+    enable = true;
+    extraCompatPackages = with pkgs; [
+      proton-ge-bin
+    ];
+  };
 
   #=============================================================================
   # USER
@@ -202,33 +119,17 @@
     isNormalUser = true;
     description = "aryel";
     extraGroups = [ "networkmanager" "wheel" "audio" "video" "docker" "plugdev" ];
-    packages = with pkgs; [];
   };
 
   #=============================================================================
-  # AUDIO — PipeWire
-  #=============================================================================
-
-  security.rtkit.enable = true;
-  services.pipewire = {
-   enable = true;
-   alsa = {
-     enable = true;
-     support32Bit = true;
-   };
-   pulse.enable = true;
-   jack.enable = true;
-  };
-
-  #=============================================================================
-  # BLUETOOTH
+  # AUDIO & BLUETOOTH
   #=============================================================================
 
   hardware.bluetooth.enable = true;
   services.blueman.enable = true;
 
   #=============================================================================
-  # MEMORY — Zram, Swap, OOM
+  # MEMORY
   #=============================================================================
 
   zramSwap = {
@@ -247,8 +148,9 @@
   };
 
   #=============================================================================
-  # Terminal interface improvement
+  # SHELL
   #=============================================================================
+
   programs.starship = {
     enable = true;
     settings = {
@@ -261,73 +163,16 @@
   };
 
   #=============================================================================
-  # UNFREE PACKAGES
+  # SYSTEM SERVICES & PACKAGES
   #=============================================================================
 
-  nixpkgs.config.allowUnfree = true;
   nixpkgs.config.permittedInsecurePackages = [
     "electron-38.8.4"
   ];
 
-  #=============================================================================
-  # SEATD
-  #=============================================================================
-
   services.seatd.enable = true;
-
-  #=============================================================================
-  # XDG DESKTOP PORTAL
-  #=============================================================================
-
-  xdg.portal = {
-    enable = true;
-    extraPortals = [ pkgs.xdg-desktop-portal-gnome ];
-    config.common.default = "gnome";
-  };
-
-  #=============================================================================
-  # GNOME DESKTOP
-  #=============================================================================
-
-  services.xserver.enable = true;
-  services.displayManager.gdm.enable = true;
-  services.desktopManager.gnome.enable = true;
-  services.gnome.core-apps.enable = false;
-  services.gnome.core-developer-tools.enable = false;
-  services.gnome.games.enable = false;
-
-  environment.gnome.excludePackages = with pkgs; [
-    gnome-tour
-    gnome-user-docs
-  ];
-
-  #=============================================================================
-  # OLLAMA — Local AI
-  #=============================================================================
-
   services.ollama.enable = true;
-
-  #=============================================================================
-  # ZED — Nix-ld
-  #=============================================================================
-
   programs.nix-ld.enable = true;
-
-  #=============================================================================
-  # STEAM
-  #=============================================================================
-
-  programs.steam = {
-    enable = true;
-
-    extraCompatPackages = with pkgs; [
-      proton-ge-bin
-    ];
-  };
-
-  #=============================================================================
-  # SYSTEM PACKAGES
-  #=============================================================================
 
   environment.systemPackages = with pkgs; [
     kitty
@@ -351,17 +196,9 @@
     gtk3
   ];
 
-  #=============================================================================
-  # SESSION VARIABLES
-  #=============================================================================
-
   environment.sessionVariables = {
     ELECTRON_OZONE_PLATFORM_HINT = "auto";
   };
-
-  #=============================================================================
-  # FONTS
-  #=============================================================================
 
   fonts.packages = with pkgs; [
     noto-fonts
@@ -369,22 +206,6 @@
     noto-fonts-cjk-sans
     nerd-fonts.jetbrains-mono
   ];
-
-  #=============================================================================
-  # LOGIND
-  #=============================================================================
-
-  services.logind = {
-    settings = {
-      Login = {
-        HandlePowerKey = "ignore";
-      };
-    };
-  };
-
-  #=============================================================================
-  # PRINTING
-  #=============================================================================
 
   services.printing = {
     enable = true;
@@ -396,22 +217,6 @@
     nssmdns4 = true;
     openFirewall = true;
   };
-
-  #=============================================================================
-  # EXTERNAL DISKS
-  #=============================================================================
-
-  # udisks2 + gvfs + polkit + drivers de USB/SD/MTP:
-  # ver ../../modules/nixos/removable-media.nix
-  #
-  # Nota: NO se habilita services.devmon (udevil). Competía con udiskie por
-  # el mismo dispositivo y hacía que a veces uno u otro no lo montara.
-
-  #=============================================================================
-  # POLKIT
-  #=============================================================================
-
-  security.polkit.enable = true;
 
   #=============================================================================
   # STATE VERSION

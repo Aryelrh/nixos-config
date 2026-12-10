@@ -28,82 +28,31 @@
   # OUTPUTS
   #=============================================================================
 
-  outputs = { self, nixpkgs, home-manager, hyprland, hyprland-plugins, ... } @inputs :
+  outputs = { nixpkgs, home-manager, ... } @ inputs:
   let
     system = "x86_64-linux";
+
+    mkHost = host: extraHomeModules: nixpkgs.lib.nixosSystem {
+      inherit system;
+      specialArgs = { inherit inputs; };
+      modules = [
+        (./hosts/nixos + "/${host}.nix")
+        home-manager.nixosModules.home-manager
+        {
+          home-manager.useGlobalPkgs = true;
+          home-manager.useUserPackages = true;
+          home-manager.extraSpecialArgs = { inherit inputs; };
+          home-manager.users.aryel.imports =
+            [ ./home/aryel/home.nix ] ++ extraHomeModules;
+        }
+      ];
+    };
   in {
-    nixosConfigurations.nixos = nixpkgs.lib.nixosSystem {
-      inherit system;
-      specialArgs = { inherit inputs; };
-      modules = [
-        ./hosts/nixos/thinkbook.nix
-        home-manager.nixosModules.home-manager
-        {
-          home-manager.useGlobalPkgs = true;
-          home-manager.useUserPackages = true;
-          home-manager.extraSpecialArgs = {
-            inherit inputs;
-            keyboard.layout = "us";
-            keyboard.variant = "intl";
-          };
-          home-manager.users.aryel.imports = [ ./home/aryel/home.nix ];
-        }
-      ];
-    };
-
-    nixosConfigurations.macbook = nixpkgs.lib.nixosSystem {
-      inherit system;
-      specialArgs = { inherit inputs; };
-      modules = [
-        ./hosts/nixos/macbook.nix
-        home-manager.nixosModules.home-manager
-        {
-          home-manager.useGlobalPkgs = true;
-          home-manager.useUserPackages = true;
-          home-manager.extraSpecialArgs = {
-            inherit inputs;
-            keyboard.layout = "us";
-            keyboard.variant = "intl";
-          };
-          home-manager.users.aryel.imports = [ ./home/aryel/home.nix ];
-        }
-      ];
-    };
-
-    nixosConfigurations.macbook-air = nixpkgs.lib.nixosSystem {
-      inherit system;
-      specialArgs = { inherit inputs; };
-      modules = [
-        ./hosts/nixos/macbook-air.nix
-        home-manager.nixosModules.home-manager
-        {
-          home-manager.useGlobalPkgs = true;
-          home-manager.useUserPackages = true;
-          home-manager.extraSpecialArgs = { inherit inputs; };
-          home-manager.users.aryel.imports = [
-            ./home/aryel/home.nix
-            ./modules/home/cinnamon
-          ];
-        }
-      ];
-    };
-
-    nixosConfigurations.probook = nixpkgs.lib.nixosSystem {
-      inherit system;
-      specialArgs = { inherit inputs; };
-      modules = [
-        ./hosts/nixos/probook.nix
-        home-manager.nixosModules.home-manager
-        {
-          home-manager.useGlobalPkgs = true;
-          home-manager.useUserPackages = true;
-          home-manager.extraSpecialArgs = { inherit inputs; };
-          home-manager.users.aryel.imports = [
-            ./home/aryel/home.nix
-            ./modules/home/cinnamon
-          ];
-        }
-      ];
+    nixosConfigurations = {
+      nixos = mkHost "thinkbook" [];
+      macbook = mkHost "macbook" [];
+      macbook-air = mkHost "macbook-air" [ ./modules/home/cinnamon ];
+      probook = mkHost "probook" [ ./modules/home/cinnamon ];
     };
   };
 }
